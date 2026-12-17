@@ -1,6 +1,6 @@
 # XO Game
 
-**Play it online:** https://hananggg3332-boop.github.io/XO-Game/
+**Play it online:** https://hananggg3332-boop.github.io/XO-Game/ ([العربية](https://hananggg3332-boop.github.io/XO-Game/?lang=ar))
 
 Tic-tac-toe in Pygame against a computer player that never loses. The computer uses minimax with alpha-beta pruning.
 

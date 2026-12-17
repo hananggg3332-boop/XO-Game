@@ -5,11 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>XO Game</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M5 5l22 22M27 5L5 27' stroke='%2300cfe0' stroke-width='6' stroke-linecap='round'/></svg>">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Changa:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{--night:#0a1932;--deep:#071226;--line:#1d3a6b;--x:#00ffff;--o:#d6dbe6;--gold:#ffd700;--lose:#ff6b6b;--soft:#a9b9d6}
 *{box-sizing:border-box;margin:0}
-body{min-height:100vh;background:var(--night);color:#fff;font:500 17px/1.5 'Chakra Petch',system-ui,sans-serif;display:grid;place-items:center;padding:20px}
+body{min-height:100vh;background:var(--night);color:#fff;font:500 17px/1.5 'Chakra Petch',system-ui,sans-serif;display:grid;place-items:center;padding:62px 20px 24px}
+[lang=ar] body,[lang=ar] .play{font-family:'Chakra Petch','Changa',system-ui,sans-serif}
+.lang{position:absolute;top:14px;inset-inline-end:18px}
+body{position:relative}
 main{width:100%;max-width:980px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:44px;align-items:center}
 .board{position:relative;display:grid;grid-template-columns:repeat(3,1fr);aspect-ratio:1;background:var(--line);gap:8px}
 .cell{position:relative;background:var(--night);border:0;padding:0;cursor:pointer;color:inherit;font:inherit}
@@ -50,25 +53,36 @@ legend{padding:0;color:var(--soft);margin-bottom:6px}
 </style>
 </head>
 <body>
+<button class="plain lang" id="lang"></button>
 <main>
-  <div class="board" id="board" role="group" aria-label="Board"></div>
+  <div class="board" id="board" dir="ltr" role="group"></div>
   <div>
     <h1 id="msg" aria-live="polite"></h1>
-    <div class="score"><div>You<b id="sy">0</b></div><div>Computer<b id="sc">0</b></div><div>Draws<b id="sd">0</b></div></div>
-    <fieldset><legend>Computer level</legend><div class="choices">
-      <label><input type="radio" name="level" value="easy"><span>Easy</span></label>
-      <label><input type="radio" name="level" value="medium"><span>Medium</span></label>
-      <label><input type="radio" name="level" value="perfect" checked><span>Unbeatable</span></label>
+    <div class="score"><div><span data-t="you"></span><b id="sy">0</b></div><div><span data-t="pc"></span><b id="sc">0</b></div><div><span data-t="draws"></span><b id="sd">0</b></div></div>
+    <fieldset><legend data-t="level"></legend><div class="choices">
+      <label><input type="radio" name="level" value="easy"><span data-t="easy"></span></label>
+      <label><input type="radio" name="level" value="medium"><span data-t="medium"></span></label>
+      <label><input type="radio" name="level" value="perfect" checked><span data-t="perfect"></span></label>
     </div></fieldset>
-    <fieldset><legend>First move</legend><div class="choices">
-      <label><input type="radio" name="first" value="you" checked><span>You</span></label>
-      <label><input type="radio" name="first" value="ai"><span>Computer</span></label>
+    <fieldset><legend data-t="first"></legend><div class="choices">
+      <label><input type="radio" name="first" value="you" checked><span data-t="you"></span></label>
+      <label><input type="radio" name="first" value="ai"><span data-t="pc"></span></label>
     </div></fieldset>
-    <label class="check"><input type="checkbox" id="think"><span>Show how each move ends<small>Uses the same minimax search as the computer, if both sides play perfectly.</small></span></label>
-    <div class="actions"><button class="play" id="again">New game</button><button class="plain" id="reset">Reset score</button></div>
+    <label class="check"><input type="checkbox" id="think"><span><span data-t="think"></span><small data-t="thinkNote"></small></span></label>
+    <div class="actions"><button class="play" id="again">New game</button><button class="plain" id="reset" data-t="reset"></button></div>
   </div>
 </main>
 <script>
+const TEXT={
+  en:{title:'XO Game',other:'العربية',board:'Board',you:'You',pc:'Computer',draws:'Draws',level:'Computer level',easy:'Easy',medium:'Medium',perfect:'Unbeatable',first:'First move',
+    think:'Show how each move ends',thinkNote:'Uses the same minimax search as the computer, if both sides play perfectly.',reset:'Reset score',again:'Play again',fresh:'New game',
+    win:'Win',lose:'Lose',draw:'Draw',yourMove:'Your move',pcMove:'Computer’s move',youWon:'You win',pcWon:'The computer wins',tie:'It’s a draw',cell:(r,c,v)=>`Row ${r}, column ${c}, ${v||'empty'}`},
+  ar:{title:'لعبة XO',other:'English',board:'لوحة اللعب',you:'أنت',pc:'الكمبيوتر',draws:'تعادل',level:'مستوى الكمبيوتر',easy:'سهل',medium:'متوسط',perfect:'لا يُهزم',first:'البداية',
+    think:'أظهر نتيجة كل حركة',thinkNote:'بنفس طريقة البحث (minimax) التي يستخدمها الكمبيوتر، إذا لعب الطرفان بأفضل شكل.',reset:'تصفير النتيجة',again:'العب مرة أخرى',fresh:'لعبة جديدة',
+    win:'فوز',lose:'خسارة',draw:'تعادل',yourMove:'دورك',pcMove:'دور الكمبيوتر',youWon:'فزت!',pcWon:'فاز الكمبيوتر',tie:'تعادل',cell:(r,c,v)=>`الصف ${r}، العمود ${c}، ${v||'فارغة'}`}};
+let lang='en',T=TEXT.en,state='yourMove';
+try{lang=localStorage.getItem('lang')==='ar'?'ar':'en'}catch(e){}
+const asked=new URLSearchParams(location.search).get('lang');if(TEXT[asked])lang=asked;
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const $=id=>document.getElementById(id), YOU=1, AI=2;
 let board, over, turn, timer, focusAt=0;
@@ -101,23 +115,24 @@ function aiChoice(){
   return any(free.filter((_,k)=>s[k]===m));
 }
 function draw(msg){
+  state=msg;
   const b=$('board'),show=$('think').checked&&!over&&turn===YOU;
   const had=b.contains(document.activeElement);
   b.innerHTML='';
   board.forEach((v,i)=>{
     const c=document.createElement('button');c.className='cell';c.dataset.i=i;c.tabIndex=i===focusAt?0:-1;
     c.disabled=over;
-    c.setAttribute('aria-label',`Row ${Math.floor(i/3)+1}, column ${i%3+1}, ${v===YOU?'X':v===AI?'O':'empty'}`);
+    c.setAttribute('aria-label',T.cell(Math.floor(i/3)+1,i%3+1,v===YOU?'X':v===AI?'O':''));
     if(v)c.innerHTML=v===YOU?'<svg class="mx" viewBox="0 0 100 100"><path d="M5 5L95 95M95 5L5 95"/></svg>':'<svg class="mo" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg>';
-    else if(show){const s=after(i,YOU),k=s<0?['win','Win']:s>0?['lose','Lose']:['draw','Draw'];c.innerHTML=`<span class="hint ${k[0]}">${k[1]}</span>`}
+    else if(show){const s=after(i,YOU),k=s<0?['win',T.win]:s>0?['lose',T.lose]:['draw',T.draw];c.innerHTML=`<span class="hint ${k[0]}">${k[1]}</span>`}
     if(v&&i!==last)c.querySelectorAll('svg *').forEach(e=>e.style.animation='none');
     b.append(c);
   });
   if(over){const l=lineOf(board,YOU)||lineOf(board,AI);if(l){const p=i=>[(i%3)*33.33+16.67,Math.floor(i/3)*33.33+16.67],[a,z]=[p(l[0]),p(l[2])];
     b.insertAdjacentHTML('beforeend',`<svg class="strike" viewBox="0 0 100 100"><line x1="${a[0]}" y1="${a[1]}" x2="${z[0]}" y2="${z[1]}"/></svg>`)}}
   else if(had)b.children[focusAt].focus();
-  $('msg').textContent=msg;$('sy').textContent=score.y;$('sc').textContent=score.c;$('sd').textContent=score.d;
-  $('again').textContent=over?'Play again':'New game';
+  $('msg').textContent=T[msg];$('sy').textContent=score.y;$('sc').textContent=score.c;$('sd').textContent=score.d;
+  $('again').textContent=over?T.again:T.fresh;
 }
 let last=-1;
 function place(i,p){
@@ -126,20 +141,27 @@ function place(i,p){
   if(won||!empty(board).length){
     over=true;score[won?(p===YOU?'y':'c'):'d']++;
     try{localStorage.setItem('xo-score',JSON.stringify(score))}catch(e){}
-    draw(won?(p===YOU?'You win':'The computer wins'):'It’s a draw');
+    draw(won?(p===YOU?'youWon':'pcWon'):'tie');
     $('again').focus({preventScroll:true});
-  }else{turn=3-p;draw(turn===YOU?'Your move':'Computer’s move');if(turn===AI)timer=setTimeout(()=>place(aiChoice(),AI),420)}
+  }else{turn=3-p;draw(turn===YOU?'yourMove':'pcMove');if(turn===AI)timer=setTimeout(()=>place(aiChoice(),AI),420)}
 }
 function start(){clearTimeout(timer);board=Array(9).fill(0);over=false;last=-1;focusAt=0;turn=pick('first')==='you'?YOU:AI;
-  draw(turn===YOU?'Your move':'Computer’s move');if(turn===AI)timer=setTimeout(()=>place(aiChoice(),AI),420)}
+  draw(turn===YOU?'yourMove':'pcMove');if(turn===AI)timer=setTimeout(()=>place(aiChoice(),AI),420)}
 $('board').onclick=e=>{const c=e.target.closest('.cell');if(!c||over||turn!==YOU)return;const i=+c.dataset.i;focusAt=i;if(!board[i])place(i,YOU)};
 $('board').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1,ArrowDown:3,ArrowUp:-3}[e.key];if(!d)return;e.preventDefault();
   const n=focusAt+d;if(n<0||n>8||Math.abs(d)===1&&Math.floor(n/3)!==Math.floor(focusAt/3))return;
   const k=$('board').children;k[focusAt].tabIndex=-1;focusAt=n;k[n].tabIndex=0;k[n].focus()};
 $('again').onclick=start;
-$('reset').onclick=()=>{score={y:0,c:0,d:0};try{localStorage.removeItem('xo-score')}catch(e){}draw($('msg').textContent)};
-$('think').onchange=()=>{last=-1;draw($('msg').textContent)};
+$('reset').onclick=()=>{score={y:0,c:0,d:0};try{localStorage.removeItem('xo-score')}catch(e){}draw(state)};
+$('think').onchange=()=>{last=-1;draw(state)};
 document.querySelectorAll('input[type=radio]').forEach(r=>r.onchange=start);
+function setLang(l){
+  lang=l;T=TEXT[l];document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';document.title=T.title;
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[e.dataset.t]);
+  $('board').setAttribute('aria-label',T.board);$('lang').textContent=T.other;$('lang').lang=l==='ar'?'en':'ar';
+}
+$('lang').onclick=()=>{setLang(lang==='ar'?'en':'ar');try{localStorage.setItem('lang',lang)}catch(e){}last=-1;draw(state)};
+setLang(lang);
 start();
 </script>
 </body>
