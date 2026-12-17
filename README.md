@@ -1,10 +1,18 @@
 # XO Game
 
+**Play it online:** https://hananggg3332-boop.github.io/XO-Game/
+
 Tic-tac-toe in Pygame against a computer player that never loses. The computer uses minimax with alpha-beta pruning.
 
 ![The game after a loss](screenshots/game.png)
 
-## Run it
+## Web version
+
+`index.html` is the same game for the browser, with three levels and a switch that shows how each move ends if both sides play perfectly. It needs no installation.
+
+![Web version](screenshots/web.png)
+
+## Run the desktop version
 
 ```
 pip install -r requirements.txt
@@ -23,7 +31,8 @@ This plays all 681 possible games against the computer. The computer wins 498 an
 
 ## Files
 
-- `game.py`: the game, the drawing and the minimax player
+- `index.html`: the web version
+- `game.py`: the desktop game, the drawing and the minimax player
 - `test_game.py`: the check above
 
 Made by Hanan Dahi, AI student at Delta University.
